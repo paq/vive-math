@@ -1,8 +1,8 @@
 # vive-math
 
-A personal public archive of mathematical investigations, Lean 4 formalizations, and accompanying papers.
+Vibe-driven math with AI, kept honest by Lean 4.
 
-This is a personal archive; pull requests are not accepted.
+This is a personal archive of mathematical explorations, Lean 4 formalizations, and accompanying papers. Literature novelty is unchecked, and pull requests are not accepted.
 
 ## Structure
 

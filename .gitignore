@@ -1,0 +1,7 @@
+# Lean / Lake
+.lake/
+build/
+
+# OS / Editor
+.DS_Store
+Thumbs.db

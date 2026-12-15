@@ -2,16 +2,34 @@ module
 
 public import Cerny.Extension
 public import Cerny.Five
+public import Cerny.Cuts
+public import Cerny.Detour
 public import Cerny.Cubic
+public import Cerny.Sperner
+public import Cerny.Shuttle
+public import Cerny.IndependentSpan
+public import Cerny.PeriodicGap
 public import Cerny.MassExamples
 public import Cerny.Layers
 public import Cerny.TwoLayerCycle
+public import Cerny.Barrier
+public import Cerny.BlockCeiling
+public import Cerny.BlockRate
+public import Cerny.ContactOptimum
+public import Cerny.ContactStability
+public import Cerny.Cross
+public import Cerny.DelayDomains
+public import Cerny.DepthRate
+public import Cerny.Front
+public import Cerny.HalfPrice
+public import Cerny.JointTail
 
 /-!
 # Matching Concrete Examples with General Families
 
 Relabel the states and verify the actions of both letters across all states.
 Synchronizing word membership does not depend on the initial state or accepting set.
+This root module also re-exports all formalized Cerny conjecture modules.
 -/
 
 @[expose] public section

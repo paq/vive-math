@@ -3,11 +3,12 @@ module
 public import Cerny.Ranks
 
 /-!
-# Reduction from strongly connected to general synchronizing automata
+# Reduction from Strongly Connected to General Synchronizing Automata
 
-The states reachable from a synchronizing target z are closed under transitions. Since every state can return to z,
-this subautomaton is strongly connected. After appending short words to send all states into the subautomaton,
-we apply a synchronizing word of the subautomaton. When the subautomaton is small, a coarse cubic bound suffices.
+The states reachable from a reset target z are closed under transitions. Since every state
+can return to z, this subautomaton is strongly connected. Append short words to drive all
+states into the subautomaton, then read a reset word for it; if the subautomaton is small,
+a crude cubic upper bound suffices.
 -/
 
 @[expose] public section
@@ -55,14 +56,14 @@ theorem strong_component (reset : ∀ q, M.evalFrom q w = z) :
 
 variable [Fintype Q]
 
-/-- Any single state can reach the synchronizing target in fewer than n letters. -/
+/-- Any single state can reach the reset target in fewer than n letters. -/
 theorem short_to_reset (reset : ∀ q, M.evalFrom q w = z) (x : Q) :
     ∃ u : List α, u.length < Fintype.card Q ∧ M.evalFrom x u = z := by
   obtain ⟨u,hu,hit⟩ := short_detect M {x} id (fun y => if y = z then 1 else 0)
     ⟨w, by simp [reset]⟩
   exact ⟨u,hu,by simpa using hit⟩
 
-/-- States already in the subautomaton remain in it after reading any further word. -/
+/-- States already inside the subautomaton remain in it after reading any further word. -/
 theorem enter (reset : ∀ q, M.evalFrom q w = z) (S : Finset Q) :
     ∃ u : List α, u.length ≤ S.card * Fintype.card Q ∧
       ∀ x ∈ S, ∃ v : List α, M.evalFrom z v = M.evalFrom x u := by
@@ -80,7 +81,7 @@ theorem enter (reset : ∀ q, M.evalFrom q w = z) (S : Finset Q) :
       · exact ⟨[],eq.symm⟩
       · exact closed M z (hit y hy) v
 
-/-- Using n² letters per rank drop, compress to at most 1 state in at most k steps. -/
+/-- Using at most n² letters per rank drop, compress to at most 1 state in at most k steps. -/
 theorem compress (hsync : Sync M) (S : Finset Q) (k : ℕ) (hk : S.card ≤ k+1) :
     ∃ u : List α, u.length ≤ k * Fintype.card Q ^ 2 ∧ (run M S u).card ≤ 1 := by
   induction k generalizing S with
@@ -96,7 +97,7 @@ theorem compress (hsync : Sync M) (S : Finset Q) (k : ℕ) (hk : S.card ≤ k+1)
         exact last
     · exact ⟨[], by simp, by simpa [run] using le_of_not_gt hs⟩
 
-/-- Cubic upper bound on synchronizing words used when the subautomaton is small. -/
+/-- Cubic upper bound on reset word length used when the subautomaton is small. -/
 theorem cubic (hsync : Sync M) :
     ∃ u : List α, u.length ≤ Fintype.card Q ^ 3 ∧ ∃ q, ∀ x, M.evalFrom x u = q := by
   obtain ⟨u,hu,one⟩ := compress M hsync univ (Fintype.card Q) (by simp)
@@ -106,17 +107,17 @@ theorem cubic (hsync : Sync M) :
   · exact card_le_one_iff.mp one (mem_image_of_mem _ (mem_univ x))
       (mem_image_of_mem _ (mem_univ M.start))
 
-/-- Transfer a cost bound whose J-fold multiple is at most n³ to a rational inequality. -/
+/-- Converts a cost whose J-fold multiple is at most n³ into a rational inequality. -/
 theorem one_over {J a n : ℕ} (hj : 0 < J) (ha : J*a ≤ n^3) :
     (a : ℚ) ≤ 1/(J : ℚ) * (n : ℚ)^3 := by
   have hp : 0 < (J : ℚ) := by exact_mod_cast hj
   rw [one_div, inv_mul_eq_div, le_div_iff₀ hp, mul_comm]
   exact_mod_cast ha
 
-/-- If the subautomaton has m < N states, then Jm ≤ n.
-In that case, the cubic bound m³ fits within n³/J of the total budget. -/
-theorem small_cost {J m n a : ℕ} (hj : 0 < J) (hm : m ≤ n) (h : J*m ≤ n) (ha : a ≤ m^3) :
-    (a : ℚ) ≤ (9/70 + 20/(J : ℚ)) * (n : ℚ)^3 := by
+/-- When the subautomaton size m is smaller than N, we have Jm ≤ n,
+so its cubic bound m³ fits within n³/J of the total budget. -/
+theorem small_cost_for {β : ℚ} (hβ : 0 ≤ β) {J m n a : ℕ} (hj : 0 < J) (hm : m ≤ n) (h : J*m ≤ n) (ha : a ≤ m^3) :
+    (a : ℚ) ≤ (β + 20/(J : ℚ)) * (n : ℚ)^3 := by
   have cost : J*a ≤ n^3 := by
     nlinarith only [Nat.mul_le_mul_left J ha, Nat.mul_le_mul h (Nat.pow_le_pow_left hm 2)]
   apply (one_over hj cost).trans
@@ -125,23 +126,23 @@ theorem small_cost {J m n a : ℕ} (hj : 0 < J) (hm : m ≤ n) (h : J*m ≤ n) (
   have hle : 1/(J : ℚ) ≤ 20/(J : ℚ) := div_le_div_of_nonneg_right (by norm_num) hp.le
   linarith
 
-/-- Extend an upper bound for strongly connected automata to arbitrary synchronizing automata
-by adding the initial transfer cost n³/J. The subautomaton state type stays in the same universe as Q. -/
-theorem reduce {α : Type u} {Q : Type v} [Fintype Q] (M : DFA α Q)
-    (hsync : Sync M) (N J : ℕ) (hj : 0 < J)
+/-- Transfers an upper bound for strongly connected automata to arbitrary synchronizing automata
+at an additional initial entry cost of n³/J; the subautomaton state type stays in the same universe as Q. -/
+theorem reduce_with {α : Type u} {Q : Type v} [Fintype Q] (M : DFA α Q)
+    (hsync : Sync M) (β : ℚ) (hβ : 0 ≤ β) (N J : ℕ) (hj : 0 < J)
     (hn : J*N ≤ Fintype.card Q) (hn' : J ≤ Fintype.card Q)
     (scbound : ∀ (X : Type v) [Fintype X] (A : DFA α X),
       Sync A → (∀ x y, ∃ w, A.evalFrom x w = y) → N ≤ Fintype.card X →
-        ∃ w : List α, (w.length : ℚ) ≤ (9/70 + 20/(J : ℚ)) * (Fintype.card X : ℚ)^3 ∧
+        ∃ w : List α, (w.length : ℚ) ≤ (β + 20/(J : ℚ)) * (Fintype.card X : ℚ)^3 ∧
           ∃ q, ∀ x, A.evalFrom x w = q) :
-    ∃ w : List α, (w.length : ℚ) ≤ (9/70 + 21/(J : ℚ)) * (Fintype.card Q : ℚ)^3 ∧
+    ∃ w : List α, (w.length : ℚ) ≤ (β + 21/(J : ℚ)) * (Fintype.card Q : ℚ)^3 ∧
       ∃ q, ∀ x, M.evalFrom x w = q := by
   obtain ⟨w,z,reset⟩ := hsync
   have sub : Fintype.card (Component M z) ≤ Fintype.card Q :=
     Fintype.card_le_of_injective (fun q : Component M z => q.val) Subtype.val_injective
   have sync := sync_component M reset
   have core : ∃ b : List α,
-      (b.length : ℚ) ≤ (9/70 + 20/(J : ℚ)) * (Fintype.card Q : ℚ)^3 ∧
+      (b.length : ℚ) ≤ (β + 20/(J : ℚ)) * (Fintype.card Q : ℚ)^3 ∧
         ∃ r, ∀ y, (component M z).evalFrom y b = r := by
     by_cases hm : N ≤ Fintype.card (Component M z)
     · obtain ⟨b,hb,r,hr⟩ :=
@@ -152,7 +153,7 @@ theorem reduce {α : Type u} {Q : Type v} [Fintype Q] (M : DFA α Q)
     · obtain ⟨b,hb,r,hr⟩ := cubic (component M z) sync
       have size : J * Fintype.card (Component M z) ≤ Fintype.card Q :=
         (Nat.mul_le_mul_left J (show Fintype.card (Component M z) ≤ N by omega)).trans hn
-      exact ⟨b, small_cost hj sub size hb, r, hr⟩
+      exact ⟨b, small_cost_for hβ hj sub size hb, r, hr⟩
   obtain ⟨b,hb,r,hr⟩ := core
   obtain ⟨u,hu,hit⟩ := enter M reset univ
   rw [card_univ] at hu
@@ -160,12 +161,27 @@ theorem reduce {α : Type u} {Q : Type v} [Fintype Q] (M : DFA α Q)
     nlinarith only [Nat.mul_le_mul hn' hu]
   refine ⟨u ++ b, ?_, r.val, ?_⟩
   · rw [List.length_append, Nat.cast_add]
-    have split : 9/70 + 21/(J : ℚ) = 1/J + (9/70 + 20/J) := by ring
+    have split : β + 21/(J : ℚ) = 1/J + (β + 20/J) := by ring
     rw [split, add_mul]
     exact add_le_add (one_over hj cost) hb
   · intro x
     let y : Component M z := ⟨M.evalFrom x u, hit x (mem_univ _)⟩
     rw [DFA.evalFrom_of_append]
     exact (eval_component M z y b).symm.trans (congrArg Subtype.val (hr y))
+
+theorem small_cost {J m n a : ℕ} (hj : 0 < J) (hm : m ≤ n) (h : J*m ≤ n) (ha : a ≤ m^3) :
+    (a : ℚ) ≤ (749/5832 + 20/(J : ℚ)) * (n : ℚ)^3 :=
+  small_cost_for (β := 749/5832) (by norm_num) hj hm h ha
+
+theorem reduce {α : Type u} {Q : Type v} [Fintype Q] (M : DFA α Q)
+    (hsync : Sync M) (N J : ℕ) (hj : 0 < J)
+    (hn : J*N ≤ Fintype.card Q) (hn' : J ≤ Fintype.card Q)
+    (scbound : ∀ (X : Type v) [Fintype X] (A : DFA α X),
+      Sync A → (∀ x y, ∃ w, A.evalFrom x w = y) → N ≤ Fintype.card X →
+        ∃ w : List α, (w.length : ℚ) ≤ (749/5832 + 20/(J : ℚ)) * (Fintype.card X : ℚ)^3 ∧
+          ∃ q, ∀ x, A.evalFrom x w = q) :
+    ∃ w : List α, (w.length : ℚ) ≤ (749/5832 + 21/(J : ℚ)) * (Fintype.card Q : ℚ)^3 ∧
+      ∃ q, ∀ x, M.evalFrom x w = q :=
+  reduce_with M hsync (749/5832) (by norm_num) N J hj hn hn' scbound
 
 end CernyReduction

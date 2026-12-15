@@ -6,10 +6,10 @@ public import Cerny.SamplingScale
 public import Cerny.Greedy
 
 /-!
-# From Merging Graphs to Step Costs
+# From the merge graph to stage costs
 
-Give an upper bound on s for sets that do not merge by the left endpoint s of the interval.
-While the set is large, small maximum degree also allows applying the extraction inequality.
+Gives an upper bound on s for a set that does not merge by the left endpoint s of the interval.
+While the set is large, the small maximum degree also allows applying the sampling inequality.
 -/
 
 @[expose] public section
@@ -29,19 +29,27 @@ theorem count (st : Stable M v (2*K+2) (divisions K) J)
     (cal : Calm M ι v (2*K+2) (divisions K) L s t u d)
     {x y : X} (apart : ¬ Merges M L (ι x) (ι y)) :
     2*s ≤ edgeBound (Fintype.card Q) (Fintype.card X) d
+      (2*(Fintype.card Q / divisions K)) (Fintype.card Q / divisions K) ∧
+    2*s ≤ CernyBlockRefinement.refined (Fintype.card Q) (Fintype.card X) d
       (2*(Fintype.card Q / divisions K)) (Fintype.card Q / divisions K) := by
   have hst := cal.start
   have low := cal.last
   have inside := cal.inside
   have ne : ¬ Merges M t (ι x) (ι y) := fun h => apart (h.mono (by omega))
-  refine (Nat.mul_le_mul_left 2 (show s ≤ t by omega)).trans
-    (time_le M ι v π p.factor p.onto sc hsync ne (s := s) (by omega) ?_ cal.low ?_)
-  · intro w hw
+  have rank (w : List α) (hw : w.length < Fintype.card Q) :
+      Fintype.card X ≤ (univ.image fun q => M.evalFrom q (v ++ w ++ v)).card +
+        Fintype.card Q / divisions K := by
     rw [List.append_assoc]
     apply st.core_rank p
     rw [List.length_append]
     exact (Nat.add_le_add_right hw.le _).trans (Nat.le_mul_of_pos_left _ (by omega))
-  · exact fun z => (card_le_card (graph_mono low)).trans (cal.high z)
+  have high (z : X) : (graph M ι (t + Fintype.card Q) z).card ≤
+      d + 2 * (Fintype.card Q / divisions K) :=
+    (card_le_card (graph_mono low)).trans (cal.high z)
+  have le := Nat.mul_le_mul_left 2 (show s ≤ t by omega)
+  exact ⟨le.trans (time_le M ι v π p.factor p.onto sc hsync ne (s := s)
+    (by omega) rank cal.low high), le.trans (CernyBlockRefinement.time_le M ι v π
+    p.factor p.onto sc hsync ne (s := s) (by omega) rank cal.low high)⟩
 
 private theorem below_size {n m k : ℕ} (hm : 1 < m) (big : 2*n ≤ m * J)
     (j : 0 < J) (hk : 20*J ≤ K) (size : k*K ≤ 12*n) :
@@ -52,7 +60,7 @@ private theorem below_size {n m k : ℕ} (hm : 1 < m) (big : 2*n ≤ m * J)
     nlinarith only [big, h]
   omega
 
-/-- Bound the elapsed time while the degree remains small by the rank already reached. -/
+/-- Bounds the time that can elapse while the degree stays small in terms of the rank already achieved. -/
 theorem before (hj : 100 ≤ J) (hn : J^3 ≤ Fintype.card Q)
     (p : Core M ι π v) (hsync : Sync M) (hv : v.length ≤ Fintype.card Q ^ 2)
     (best : Minimum M (2 * Fintype.card Q ^ 2) g)
@@ -74,8 +82,8 @@ theorem before (hj : 100 ≤ J) (hn : J^3 ≤ Fintype.card Q)
   exact (div_le_div_of_nonneg_right (Nat.cast_le.mpr late.le) (by positivity)).trans
     (sample_bound hj hn last (Nat.sub_le _ _) hsize sample)
 
-/-- If no two vertices merge by time L, then a time s chosen near L
-is at most the price function value plus an error of 8/J. -/
+/-- If no two states merge within length L, then the time s chosen near L is
+at most the price function value plus an error term 8/J. -/
 theorem estimate (hj : 100 ≤ J) (hn : J^3 ≤ Fintype.card Q)
     (st : Stable M v (2*(J^8)+2) (divisions (J^8)) J)
     (p : Core M ι π v) (sc : ∀ x y, ∃ w, M.evalFrom x w = y) (hsync : Sync M)
@@ -97,7 +105,7 @@ theorem estimate (hj : 100 ≤ J) (hn : J^3 ≤ Fintype.card Q)
     (show Fintype.card Q ≤ S.card * J by omega).trans (Nat.mul_le_mul_left _ (by omega))
   have gap := disparity (by omega) st p sc hsync cal S size indep
   obtain ⟨x,hx,y,hy,ne⟩ := one_lt_card.mp hs
-  have cnt := count st p sc hsync cal (indep x hx y hy ne)
+  obtain ⟨cnt,refined⟩ := count st p sc hsync cal (indep x hx y hy ne)
   unfold price
   split
   next h =>
@@ -111,7 +119,7 @@ theorem estimate (hj : 100 ≤ J) (hn : J^3 ≤ Fintype.card Q)
     exact head.trans (add_le_add le_rfl corr)
   next h =>
     have hd := large_degree np mn sn j k gap (not_lt.mp h)
-    have tail := tail_count np mn j k cnt hd
+    have tail := tail_count np mn j k cnt refined hd
     exact tail.trans (add_le_add le_rfl (div_le_div_of_nonneg_right (by norm_num) (by positivity)))
 
 end CernyEnvelope

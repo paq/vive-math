@@ -3,11 +3,11 @@ module
 public import Cerny.Ranks
 
 /-!
-# Intervals with Small Rank and Degree Variation
+# Intervals with small changes in rank and degree
 
-Increase the length cap geometrically and choose an interval where the minimum rank drops little.
-Examine the merging graph on the chosen word's image X, then pick an equally spaced interval
-where the maximum degree increases little.
+Increase the length bound geometrically and choose an interval where the minimum rank drops little.
+Inspect the merge graph on the image X of the chosen word, and then select one of the
+equally spaced intervals where the maximum degree increases little.
 -/
 
 @[expose] public section
@@ -33,7 +33,7 @@ theorem slow_step {P n : ℕ} (hP : 0 < P) (a : ℕ → ℕ) (bound : a P ≤ n)
 variable {α Q X : Type*} [Fintype Q] [DecidableEq Q] (M : DFA α Q)
 variable {A P J : ℕ}
 
-/-- For n at least this value, all P candidate intervals together fit within n²/J. -/
+/-- Once n is at least this threshold, all P candidate intervals together fit within n²/J. -/
 def cutoff (A P J : ℕ) := J * P * (2*A+1)^(P+1)
 
 structure Stable (v : List α) (A P J : ℕ) : Prop where
@@ -41,29 +41,33 @@ structure Stable (v : List α) (A P J : ℕ) : Prop where
   rank : ∀ w : List α, w.length ≤ A * (Fintype.card Q + v.length) →
     (states M v).card ≤ (states M (v ++ w)).card + Fintype.card Q / P
 
-theorem stable (hP : 0 < P) (hn : cutoff A P J ≤ Fintype.card Q) :
-    ∃ v : List α, Stable M v A P J := by
+/-- The interval search may start once the minimum rank up to length T has already been achieved. -/
+theorem stable_from (hP : 0 < P) {T : ℕ} (ht : Fintype.card Q ≤ T)
+    (hn : cutoff A P J * T ≤ Fintype.card Q ^ 2) :
+    ∃ v : List α, Stable M v A P J ∧
+      ∀ w : List α, w.length ≤ T → (states M v).card ≤ (states M w).card := by
   let n := Fintype.card Q
-  let t (i : ℕ) := (2*A+1)^i * n
+  let t (i : ℕ) := (2*A+1)^i * T
   choose word spec using fun i => minimum M (t i)
   let a (i : ℕ) := n - (states M (word i)).card
   obtain ⟨i,hi,slow⟩ := slow_step (n := n) hP a (Nat.sub_le _ _)
   have ord (j k : ℕ) (h : j ≤ k) : t j ≤ t k :=
     Nat.mul_le_mul_right _ (Nat.pow_le_pow_right (by omega) h)
-  have ni : n ≤ t i := by simpa [t] using ord 0 i (Nat.zero_le _)
+  have ti : T ≤ t i := by simpa [t] using ord 0 i (Nat.zero_le _)
+  have ni : n ≤ t i := ht.trans ti
   have current := (spec i).short
   have base : t i + A * (n + (word i).length) ≤ t (i+1) := by
     have le := Nat.mul_le_mul_left A (Nat.add_le_add ni current)
     have h : t (i+1) = t i + A * (t i + t i) := by unfold t; rw [pow_succ]; ring
     omega
-  refine ⟨word i, ?_, ?_⟩
+  refine ⟨word i, ⟨?_, ?_⟩, fun w hw => (spec i).low w (hw.trans ti)⟩
   · have up : A * (n + (word i).length) ≤ t (P+1) :=
       le_trans (Nat.le_trans (Nat.le_add_left _ _) base) (ord _ _ (by omega))
     calc
       J * (P * (A * (n + (word i).length))) ≤ J * (P * t (P+1)) :=
         Nat.mul_le_mul_left J (Nat.mul_le_mul_left P up)
-      _ = cutoff A P J * n := by unfold cutoff t; ring
-      _ ≤ n^2 := by rw [sq]; exact Nat.mul_le_mul_right n hn
+      _ = cutoff A P J * T := by unfold cutoff t; ring
+      _ ≤ n^2 := hn
   · intro w hw
     have hl := (spec (i+1)).low (word i ++ w) (by
       rw [List.length_append]
@@ -72,6 +76,11 @@ theorem stable (hP : 0 < P) (hn : cutoff A P J ≤ Fintype.card Q) :
     unfold a at slow
     change (states M (word i)).card ≤ _ + n / P
     omega
+
+theorem stable (hP : 0 < P) (hn : cutoff A P J ≤ Fintype.card Q) :
+    ∃ v : List α, Stable M v A P J := by
+  obtain ⟨v,st,_⟩ := stable_from M hP le_rfl (by rw [sq]; exact Nat.mul_le_mul_right _ hn)
+  exact ⟨v, st⟩
 
 variable [Fintype X] [DecidableEq X] {M} {ι : X → Q} {π : Q → X} {v : List α}
 
@@ -108,8 +117,8 @@ structure Calm (M : DFA α Q) (ι : X → Q) (v : List α) (A P L s t u d : ℕ)
   low : ∀ x, d ≤ (graph M ι s x).card
   high : ∀ x, (graph M ι u x).card ≤ d + 2 * (Fintype.card Q / P)
 
-/-- Obtain a degree lower bound across the entire interval from the maximum degree
-one step before its left endpoint. -/
+/-- Obtains a degree lower bound across the entire interval from the maximum degree
+at one step earlier than the left endpoint. -/
 theorem calm (st : Stable M v A P J) (hp : 0 < P) (ha : 2 ≤ A) (p : Core M ι π v)
     (sc : ∀ x y, ∃ w, M.evalFrom x w = y) {L : ℕ}
     (hl : P * (A * (Fintype.card Q + v.length)) ≤ L) :

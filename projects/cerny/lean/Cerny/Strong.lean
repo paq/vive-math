@@ -3,10 +3,10 @@ module
 public import Cerny.Compression
 
 /-!
-# Cubic upper bound for strongly connected synchronizing automata
+# Cubic Upper Bound for Strongly Connected Synchronizing Automata
 
-Fix a precision parameter J in advance; when the number of states n exceeds an explicit threshold,
-construct a synchronizing word of length at most (9/70 + 20/J) n³.
+Fix precision J in advance; for state counts n above an explicit threshold,
+construct a reset word of length at most (749/5832 + 20/J) n³.
 -/
 
 @[expose] public section
@@ -21,7 +21,7 @@ def threshold (J : ℕ) := max (J^3) (cutoff (2*(J^8)+2) (divisions (J^8)) J)
 theorem strong {α Q : Type*} [Fintype Q] (M : DFA α Q)
     (hsync : Sync M) (sc : ∀ x y, ∃ w, M.evalFrom x w = y)
     (J : ℕ) (hj : 100 ≤ J) (hn : threshold J ≤ Fintype.card Q) :
-    ∃ w : List α, (w.length : ℚ) ≤ (9/70 + 20/(J:ℚ)) * (Fintype.card Q : ℚ)^3 ∧
+    ∃ w : List α, (w.length : ℚ) ≤ (749/5832 + 20/(J:ℚ)) * (Fintype.card Q : ℚ)^3 ∧
       ∃ q, ∀ x, M.evalFrom x w = q := by
   classical
   obtain ⟨size, bound⟩ := max_le_iff.mp hn

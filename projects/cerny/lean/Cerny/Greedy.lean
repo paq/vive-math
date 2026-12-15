@@ -4,11 +4,11 @@ public import Cerny.Ranks
 public import Cerny.Potential
 
 /-!
-# Building a Reset Word from Stepwise Compression
+# Building a reset word from per-step compressions
 
-When r of n states remain, let the defect ratio be x = (n-r)/n.
-Each compression increases x by at least 1/n. Bound the cost by the potential increment,
-and apply the standard pairwise-merging bound to the small remaining set.
+When r of the n states remain, let the defect ratio be x = (n-r)/n.
+Each compression increases x by at least 1/n. We bound the cost by potential
+increments, and use the standard pair-merging bound for the small remaining set.
 -/
 
 @[expose] public section
@@ -21,7 +21,7 @@ def defect (n r : ℕ) : ℚ := (↑(n-r) : ℚ)/n
 def price (b c δ x : ℚ) : ℚ :=
   if x < (1+c)/2 - δ then early b c else tail c x
 
-/-- 15δ absorbs the per-step error, and the last term covers the cost after shrinking below 2δn states. -/
+/-- 15δ absorbs the per-step errors, and the last term covers the cost after fewer than 2δn states remain. -/
 private def Φ (b c δ x : ℚ) : ℚ :=
   F b c δ x + 15*δ*x + max 0 (x - (1-2*δ))
 
@@ -36,12 +36,12 @@ theorem defect_le_one (hn : 0 < n) (r : ℕ) : defect n r ≤ 1 := by
   rw [div_le_iff₀ (show 0 < (n : ℚ) by positivity), one_mul]
   exact_mod_cast Nat.sub_le n r
 
-private theorem increase (n : ℕ) (hs : s < r) : defect n r ≤ defect n s := by
+theorem increase (n : ℕ) (hs : s < r) : defect n r ≤ defect n s := by
   unfold defect
   refine div_le_div_of_nonneg_right ?_ (by positivity)
   exact_mod_cast Nat.sub_le_sub_left hs.le n
 
-private theorem last_range (hn : 0 < n) (hJ : 0 < J) (hr : r ≤ n) (small : r * J < 2*n) :
+theorem last_range (hn : 0 < n) (hJ : 0 < J) (hr : r ≤ n) (small : r * J < 2*n) :
     1 - 2*(1/(J : ℚ)) ≤ defect n r := by
   have h : (r : ℚ) ≤ 2*(1/(J : ℚ))*n := by
     rw [show 2*(1/(J : ℚ))*n = 2*n/(J : ℚ) by ring]
@@ -80,14 +80,14 @@ private theorem phi_last (hc : 0 ≤ c) (hδ : 0 ≤ δ)
     mul_le_mul_of_nonneg_left hxy hδ]
 
 private theorem phi_total (hc : 0 ≤ c) (hcb : c ≤ b) (hb : b ≤ 1) (hδ : 0 ≤ δ) :
-    Φ b c δ 1 - Φ b c δ b ≤ 9/70 + 18*δ := by
+    Φ b c δ 1 - Φ b c δ b ≤ 749/5832 + 18*δ := by
   unfold Φ
   rw [max_eq_right (by linarith : 0 ≤ 1 - (1-2*δ))]
   linarith only [total_le hc hcb hb hδ, mul_nonneg hδ (hc.trans hcb),
     le_max_left 0 (b - (1-2*δ))]
 
 /-- Even when multiple states merge in one step, the cost is paid by the potential difference. -/
-private theorem pay {l : ℕ} {a : ℚ} {P : ℚ → ℚ} (hn : 0 < n) (hr : r ≤ n) (hs : s < r)
+theorem pay {l : ℕ} {a : ℚ} {P : ℚ → ℚ} (hn : 0 < n) (hr : r ≤ n) (hs : s < r)
     (cost : (l : ℚ) / (n : ℚ)^2 ≤ a)
     (step : (defect n s - defect n r) * a ≤ P (defect n s) - P (defect n r)) :
     (l : ℚ) ≤ (P (defect n s) - P (defect n r)) * (n : ℚ)^3 := by
@@ -106,7 +106,7 @@ private theorem pay {l : ℕ} {a : ℚ} {P : ℚ → ℚ} (hn : 0 < n) (hr : r �
 variable {α Q : Type*} [Fintype Q] [DecidableEq Q] (M : DFA α Q)
 
 /-- Sum the per-step upper bounds; intermediate sets need not be subsets of the initial set. -/
-private theorem finish (P : ℚ → ℚ) (mono : Monotone P) (hn : 0 < Fintype.card Q) (r : ℕ)
+theorem finish (P : ℚ → ℚ) (mono : Monotone P) (hn : 0 < Fintype.card Q) (r : ℕ)
     (step : ∀ S : Finset Q, S.card ≤ r → 1 < S.card →
       ∃ w : List α, (run M S w).card < S.card ∧
         (w.length : ℚ) ≤ (P (defect (Fintype.card Q) (run M S w).card) -
@@ -131,7 +131,7 @@ private theorem finish (P : ℚ → ℚ) (mono : Monotone P) (hn : 0 < Fintype.c
         exact mul_nonneg (sub_nonneg.mpr (mono (defect_le_one hn _))) (by positivity)
       · simpa [hq] using hx
 
-/-- Total reset word length combining the initial word v, main compression, and final small-set compression. -/
+/-- Combined reset word length from the initial word v, standard compressions, and compressing the remaining small set. -/
 theorem greedy (hsync : Sync M) (J : ℕ) (hJ : 100 ≤ J) (hn : J ≤ Fintype.card Q)
     (v : List α) (hv : v.length ≤ 2*Fintype.card Q^2) (c : ℚ) (hc : 0 ≤ c)
     (hcb : c ≤ defect (Fintype.card Q) (states M v).card)
@@ -140,7 +140,7 @@ theorem greedy (hsync : Sync M) (J : ℕ) (hJ : 100 ≤ J) (hn : J ≤ Fintype.c
         (w.length : ℚ) / (Fintype.card Q : ℚ)^2 ≤
           price (defect (Fintype.card Q) (states M v).card) c (1/(J:ℚ))
             (defect (Fintype.card Q) S.card) + 15/(J:ℚ)) :
-    ∃ w : List α, (w.length : ℚ) ≤ (9/70 + 20/(J:ℚ)) * (Fintype.card Q : ℚ)^3 ∧
+    ∃ w : List α, (w.length : ℚ) ≤ (749/5832 + 20/(J:ℚ)) * (Fintype.card Q : ℚ)^3 ∧
       ∃ q, ∀ x, M.evalFrom x w = q := by
   let n := Fintype.card Q
   let b := defect n (states M v).card
@@ -172,11 +172,11 @@ theorem greedy (hsync : Sync M) (J : ℕ) (hJ : 100 ≤ J) (hn : J ≤ Fintype.c
       rw [div_mul_eq_mul_div, one_mul, le_div_iff₀ jp, one_mul]
       exact_mod_cast hn
     have vc : (v.length : ℚ) ≤ 2 * (n : ℚ)^2 := by exact_mod_cast hv
-    have tot : Φ b c δ 1 - Φ b c δ b ≤ 9/70 + 18*δ :=
+    have tot : Φ b c δ 1 - Φ b c δ b ≤ 749/5832 + 18*δ :=
       phi_total hc hcb (defect_le_one np _) hd
     change (w.length : ℚ) ≤ (Φ b c δ 1 - Φ b c δ b) * (n : ℚ)^3 at cost
     rw [List.length_append, Nat.cast_add, show 20/(J : ℚ) = 20*δ by unfold δ; ring]
-    change _ ≤ (9/70 + 20*δ) * (n : ℚ)^3
+    change _ ≤ (749/5832 + 20*δ) * (n : ℚ)^3
     linarith only [vc, cost, mul_le_mul_of_nonneg_right aux (sq_nonneg (n : ℚ)),
       mul_le_mul_of_nonneg_right tot (show 0 ≤ (n : ℚ)^3 by positivity)]
   · rw [DFA.evalFrom_of_append]

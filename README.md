@@ -16,7 +16,7 @@ Each topic lives in its own directory under `projects/<topic>/`:
 
 | Project | Topic | Artifacts | Status |
 | --- | --- | --- | --- |
-| [`cerny`](projects/cerny/) | Reset threshold bounds for synchronizing automata (Černý conjecture) | [Lean 4](projects/cerny/lean/), [Paper (PDF)](projects/cerny/paper/cerny.pdf) | Formalized (Lean 4.36.0); literature novelty unchecked |
+| [`cerny`](projects/cerny/) | Reset threshold bounds and subcubic obstructions (Černý conjecture) | [Lean 4](projects/cerny/lean/), [Paper (PDF)](projects/cerny/paper/cerny.pdf) | Formalized (210 modules, Lean 4.36.0); literature novelty unchecked |
 
 ## License
 
